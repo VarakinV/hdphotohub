@@ -3,10 +3,37 @@ import { J2VProvider } from '@/lib/video/j2v-provider';
 import { formatPhoneNumber } from '@/lib/utils';
 
 /**
+ * Resolve the JSON2Video webhook URL from env.
+ * Prefers JSON2VIDEO_WEBHOOK_URL, falls back to KIE_WEBHOOK_URL / NEXT_PUBLIC_APP_URL.
+ */
+export function buildJ2VWebhookUrl(): string | undefined {
+  const explicitWebhook = process.env.JSON2VIDEO_WEBHOOK_URL?.trim();
+  const token = process.env.JSON2VIDEO_WEBHOOK_TOKEN;
+
+  if (explicitWebhook) {
+    const hasPath = /\/api\/integrations\/json2video\/webhook(\?|$)/i.test(explicitWebhook);
+    let url = hasPath ? explicitWebhook : `${explicitWebhook.replace(/\/$/, '')}/api/integrations/json2video/webhook`;
+    if (token) url += (url.includes('?') ? '&' : '?') + `token=${token}`;
+    return url;
+  }
+
+  const base = (
+    process.env.KIE_WEBHOOK_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    ''
+  ).replace(/\/$/, '');
+
+  if (!base) return undefined;
+  let url = `${base}/api/integrations/json2video/webhook`;
+  if (token) url += `?token=${token}`;
+  return url;
+}
+
+/**
  * Trigger a J2V render for an AI reel that already has a video URL.
  * Used for retrying the J2V step without going through the Kie webhook.
  */
-export async function triggerJ2VRender(aiReelId: string, baseUrl: string) {
+export async function triggerJ2VRender(aiReelId: string) {
   const aiReel = await prisma.orderAiReel.findUnique({
     where: { id: aiReelId },
     include: {
@@ -53,15 +80,13 @@ export async function triggerJ2VRender(aiReelId: string, baseUrl: string) {
     { find: 'AGENCY_LOGO', replace: rinfo?.companyLogo || '' },
   ];
 
-  const token = process.env.JSON2VIDEO_WEBHOOK_TOKEN;
-  let j2vWebhookUrl = `${baseUrl}/api/integrations/json2video/webhook`;
-  if (token) j2vWebhookUrl += `?token=${token}`;
+  const j2vWebhookUrl = buildJ2VWebhookUrl();
 
   const provider = new J2VProvider();
   const { renderId } = await provider.render({
     images: [aiReel.videoUrl],
     variantKey: 'v1-9x16' as any,
-    webhookUrl: j2vWebhookUrl,
+    webhookUrl: j2vWebhookUrl || '',
     meta: { orderId: order.id, aiReelId: aiReel.id },
     templateId,
     merge,

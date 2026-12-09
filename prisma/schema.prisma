@@ -724,12 +724,12 @@ model OrderAiReel {
   // Step 0: Source
   sourceImageUrl String   // uploaded daytime photo
 
-  // Step 1: Kie.ai image transform (nano-banana-pro → twilight)
+  // Step 1: Kie.ai image transform (nano-banana-3 → twilight)
   kieImageTaskId   String?
   kieImageStatus   AiReelStepStatus @default(PENDING)
   twilightImageUrl String?
 
-  // Step 2: Kie.ai Veo3 video (day→twilight transition)
+  // Step 2: Kie.ai Veo 3.1 Lite video (day→twilight transition)
   kieVideoTaskId String?
   kieVideoStatus AiReelStepStatus @default(PENDING)
   videoUrl       String?

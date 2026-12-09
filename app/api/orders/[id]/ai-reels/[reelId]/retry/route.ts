@@ -54,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       });
       // Simulate the video callback by importing the handler logic
       const { triggerJ2VRender } = await import('@/lib/kie/trigger-j2v');
-      await triggerJ2VRender(reel.id, baseUrl);
+      await triggerJ2VRender(reel.id);
       return NextResponse.json({ ok: true, retryStep: 'j2v' });
     }
 
